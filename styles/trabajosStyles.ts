@@ -294,8 +294,23 @@ export const trabajosStyles = StyleSheet.create({
   fontWeight: 'bold',
   },
 
-
-
-
+  contenedorFotos: {
+    marginTop: 20,
+  },
+  tituloFotos: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  listaFotos: {
+    gap: 12,
+  },
+  fotoTrabajo: {
+    width: 220,
+    height: 160,
+    borderRadius: 12,
+    backgroundColor: '#262626',
+  },
 
 });
