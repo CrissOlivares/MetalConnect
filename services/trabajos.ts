@@ -1,4 +1,5 @@
 import { File } from 'expo-file-system';
+import { Platform } from 'react-native';
 import { generarPresupuestoIA } from './presupuestosIA';
 import { supabase } from './supabase';
 
@@ -23,44 +24,94 @@ export type NuevoTrabajo = {
   especificaciones: Record<string, string>;
 }
 
+
 export const subirFotosTrabajo = async (
   fotos: string[],
   userId: string
 ): Promise<string[]> => {
-  const rutas: string[] = []
+  const rutas: string[] = [];
 
   if (fotos.length > 5) {
-    throw new Error('Solo puedes subir un máximo de 5 fotografías.')
+    throw new Error('Solo puedes subir un máximo de 5 fotografías.');
   }
 
   try {
     for (const uri of fotos) {
-      const archivo = new File(uri);
+      let arrayBuffer: ArrayBuffer;
+      let tipoMime: string;
+      let extension: string;
+      let peso: number;
 
-      if (archivo.size > 15 * 1024 * 1024){
-        throw new Error('Cada fotografía debe pesar menos de 15 MB');
+      // PROCESAMIENTO PARA NAVEGADOR
+      if (Platform.OS === 'web') {
+        const respuesta = await fetch(uri);
+
+        if (!respuesta.ok) {
+          throw new Error('No se pudo leer la fotografía.');
+        }
+
+        const blob = await respuesta.blob();
+
+        peso = blob.size;
+        arrayBuffer = await blob.arrayBuffer();
+        tipoMime = blob.type.toLowerCase();
+
+        if (tipoMime === 'image/jpg') {
+          tipoMime = 'image/jpeg';
+        }
+
+        const extensiones: Record<string, string> = {
+          'image/jpeg': 'jpg',
+          'image/png': 'png',
+          'image/webp': 'webp',
+        };
+
+        extension = extensiones[tipoMime] ?? '';
+
+      } else {
+        // PROCESAMIENTO PARA EXPO GO
+        const archivo = new File(uri);
+
+        peso = archivo.size ?? 0;
+        arrayBuffer = await archivo.arrayBuffer();
+
+        extension = uri
+          .split('?')[0]
+          .split('.')
+          .pop()
+          ?.toLowerCase() ?? '';
+
+        const tiposMime: Record<string, string> = {
+          jpg: 'image/jpeg',
+          jpeg: 'image/jpeg',
+          png: 'image/png',
+          webp: 'image/webp',
+        };
+
+        tipoMime = tiposMime[extension] ?? '';
       }
 
-      const extension = uri.split('?')[0].split('.').pop()?.toLocaleLowerCase();
+      // VALIDAR FORMATO
+      if (!['jpg', 'jpeg', 'png', 'webp'].includes(extension)) {
+        throw new Error(
+          'Solo se permiten imágenes JPG, PNG o WebP.'
+        );
+      }
 
-      if (!['jpg', 'jpeg', 'png', 'webp'].includes(extension ?? '')) {
-        throw new Error('Solo se permiten imágenes JPG, PNG o WebP.'); 
-    }
+      // VALIDAR TAMAÑO
+      if (peso > 15 * 1024 * 1024) {
+        throw new Error(
+          'Cada fotografía debe pesar menos de 15 MB.'
+        );
+      }
 
-      const tipoMime =
-        extension == 'png'
-          ? 'image/png'
-          : extension === 'webp'
-            ? 'image/webp'
-            : 'image/jpeg';
-      
-      const arrayBuffer = await archivo.arrayBuffer();
-
+      // GENERAR NOMBRE
       const nombreArchivo =
         `${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
 
       const ruta = `${userId}/${nombreArchivo}`;
 
+      // SUBIR A SUPABASE STORAGE
       const { error } = await supabase.storage
         .from('trabajos')
         .upload(ruta, arrayBuffer, {
@@ -76,20 +127,27 @@ export const subirFotosTrabajo = async (
     }
 
     return rutas;
+
   } catch (error) {
 
+    // LIMPIAR FOTOGRAFÍAS SI FALLA LA SUBIDA
     if (rutas.length > 0) {
       const { error: errorLimpieza } = await supabase.storage
         .from('trabajos')
         .remove(rutas);
 
       if (errorLimpieza) {
-        console.error('Error limpiando fotografías:', errorLimpieza);
+        console.error(
+          'Error limpiando fotografías:',
+          errorLimpieza
+        );
       }
     }
+
     throw error;
   }
 };
+
 
 
 
@@ -193,6 +251,29 @@ export const obtenerDetalleTrabajo = async (trabajoId: number) => {
     .single();
 
   return { data: data as Trabajo | null, error };
+};
+
+export const obtenerFotosTrabajo = async (fotos: string[]) => {
+  if (!fotos || fotos.length === 0) {
+    return [];
+  }
+
+  const resultados = await Promise.all(
+    fotos.map(async (ruta) => {
+      const { data, error } = await supabase.storage
+        .from('trabajos')
+        .createSignedUrl(ruta, 3600);
+
+      if (error) {
+        console.error('Error al obtener foto:', error);
+        return null;
+      }
+
+      return data.signedUrl;
+    })
+  );
+
+  return resultados.filter((url): url is string => url !== null);
 };
 
 export const obtenerTrabajosDisponibles = async () => {

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -19,7 +20,7 @@ import {
 } from '../../services/ofertas';
 import { obtenerPresupuestoIA } from '../../services/presupuestosIA';
 import { supabase } from '../../services/supabase';
-import { eliminarTrabajo, obtenerDetalleTrabajo, Trabajo } from '../../services/trabajos';
+import { eliminarTrabajo, obtenerDetalleTrabajo, obtenerFotosTrabajo, Trabajo } from '../../services/trabajos';
 import { trabajosStyles as styles } from '../../styles/trabajosStyles';
 
 
@@ -61,6 +62,7 @@ export default function DetalleTrabajoScreen() {
   const [esPropietario, setEsPropietario] = useState(false);
   const [tallerId, setTallerId] = useState<number | null>(null);
   const [precioOferta, setPrecioOferta] = useState('');
+  const [fotosTrabajo, setFotosTrabajo] = useState<string[]>([]);
   const [mensajeOferta, setMensajeOferta] = useState('');
   const [enviandoOferta, setEnviandoOferta] = useState(false);
   const [aceptandoOferta, setAceptandoOferta] = useState(false);
@@ -84,8 +86,14 @@ export default function DetalleTrabajoScreen() {
 
       if (error) {
         setError(error.message);
+      } else if (!data) {
+        setError('No se encontró el trabajo.');
       } else {
         setTrabajo(data);
+
+        const fotos = await obtenerFotosTrabajo(data.fotos ?? []);
+        setFotosTrabajo(fotos);
+      
 
         // se comprueba si el trabajo pertenece al usuario
         const { data: authData } = await supabase.auth.getUser();
@@ -366,6 +374,31 @@ return (
     <Text style={{ color: '#D4D4D8', marginTop: 10 }}>
       {trabajo.descripcion}
     </Text>
+
+    {fotosTrabajo.length > 0 && (
+      <View style={styles.contenedorFotos}>
+        <Text style={styles.tituloFotos}>
+          Fotografías del trabajo
+        </Text>
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.listaFotos}
+        >
+          {fotosTrabajo.map((foto, index) => (
+            <Image
+              key={index}
+              source={{ uri: foto }}
+              style={styles.fotoTrabajo}
+              resizeMode="cover"
+            />
+        ))}
+        </ScrollView>
+      </View>
+    )}
+
+    
 
     <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: 'bold', marginTop: 30 }}>
       Especificaciones
