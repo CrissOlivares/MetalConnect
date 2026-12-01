@@ -105,6 +105,7 @@ export type OfertaRecibida = {
   created_at: string;
   taller: {
     nombre: string;
+    whatsapp: string | null;
   } | null;
 };
 
@@ -152,7 +153,7 @@ export const obtenerOfertasTrabajo = async (
 
   const { data: talleres, error: errorTalleres } = await supabase
     .from('talleres')
-    .select('id, nombre')
+    .select('id, nombre, whatsapp')
     .in('id', tallerIds);
 
   if (errorTalleres) throw errorTalleres;
@@ -164,7 +165,7 @@ export const obtenerOfertasTrabajo = async (
 
     return {
       ...oferta,
-      taller: taller ? { nombre: taller.nombre } : null,
+      taller: taller ? { nombre: taller.nombre, whatsapp: taller.whatsapp ?? null } : null,
     };
   });
 };
