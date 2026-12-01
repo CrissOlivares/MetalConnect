@@ -1,4 +1,5 @@
 
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
@@ -26,6 +27,8 @@ type TrabajoDisponible = {
   estado: string;
 };
 
+const STORAGE_KEY = 'metalconnect_trabajos_completados';
+
 export default function TrabajosScreen() {
   const router = useRouter();
   const { user, loading: cargandoSesion } = useAuth();
@@ -36,6 +39,7 @@ export default function TrabajosScreen() {
   const [rol, setRol] = useState<'cliente' | 'taller' | 'independiente' | null>(null);
   const [error, setError] = useState('');
   const [tabActiva, setTabActiva] = useState<'disponibles' | 'asignados'>('disponibles');
+  const [completados, setCompletados] = useState<Set<number>>(new Set());
 
   useFocusEffect(
     useCallback(() => {
@@ -57,6 +61,14 @@ export default function TrabajosScreen() {
           }
           return;
         }
+
+        // Cargar checkboxes guardados
+        try {
+          const guardados = await AsyncStorage.getItem(STORAGE_KEY);
+          if (guardados && activo) {
+            setCompletados(new Set(JSON.parse(guardados)));
+          }
+        } catch {}
 
         const { rol: rolUsuario, error: errorRol } =
           await obtenerRolUsuario(user.id);
@@ -117,6 +129,20 @@ export default function TrabajosScreen() {
     }, [user, cargandoSesion])
   );
 
+  const toggleCompletado = async (trabajoId: number) => {
+    setCompletados((prev) => {
+      const nuevo = new Set(prev);
+      if (nuevo.has(trabajoId)) {
+        nuevo.delete(trabajoId);
+      } else {
+        nuevo.add(trabajoId);
+      }
+      // Guardar en AsyncStorage
+      AsyncStorage.setItem(STORAGE_KEY, JSON.stringify([...nuevo])).catch(() => {});
+      return nuevo;
+    });
+  };
+
   const renderizarTrabajo = (trabajo: TrabajoDisponible) => (
     <TouchableOpacity
       key={trabajo.id}
@@ -153,7 +179,73 @@ export default function TrabajosScreen() {
     </TouchableOpacity>
   );
 
-  
+  const renderizarTrabajosAsignado = (trabajo: TrabajoDisponible) => {
+    const hecho = completados.has(trabajo.id);
+    return (
+      <View
+        key={trabajo.id}
+        style={{
+          ...trabajosStyles.tarjeta,
+          opacity: hecho ? 0.6 : 1,
+          borderLeftWidth: 4,
+          borderLeftColor: hecho ? '#25D366' : '#FF6B00',
+        }}
+      >
+        {/* Fila superior: título + checkbox */}
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+          <Text
+            style={[
+              trabajosStyles.tarjetaTitulo,
+              { flex: 1, textDecorationLine: hecho ? 'line-through' : 'none', color: hecho ? '#71717a' : '#FFFFFF' },
+            ]}
+          >
+            {trabajo.titulo}
+          </Text>
+
+          {/* Checkbox */}
+          <TouchableOpacity
+            onPress={() => toggleCompletado(trabajo.id)}
+            style={{
+              width: 28,
+              height: 28,
+              borderRadius: 6,
+              borderWidth: 2,
+              borderColor: hecho ? '#25D366' : '#3f3f46',
+              backgroundColor: hecho ? '#1a3a1a' : 'transparent',
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginTop: 2,
+            }}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
+            {hecho && (
+              <Text style={{ color: '#25D366', fontSize: 16, fontWeight: 'bold' }}>✓</Text>
+            )}
+          </TouchableOpacity>
+        </View>
+
+        <Text style={trabajosStyles.tarjetaInfo}>
+          📍 {trabajo.ubicacion}
+        </Text>
+
+        <Text style={trabajosStyles.tarjetaInfo}>
+          🔧 {trabajo.categoria}
+        </Text>
+
+        <Text style={[trabajosStyles.tarjetaDescripcion, hecho && { textDecorationLine: 'line-through', color: '#71717a' }]}>
+          {trabajo.descripcion}
+        </Text>
+
+        <TouchableOpacity onPress={() => router.push(`/detalle-trabajo/${trabajo.id}` as any)}>
+          <Text style={trabajosStyles.verDetalle}>
+            Ver detalles →
+          </Text>
+        </TouchableOpacity>
+      </View>
+    );
+  };
+
+
 return (
   <ScrollView
     style={trabajosStyles.container}
@@ -251,7 +343,7 @@ return (
               Todavía no tienes trabajos asignados.
             </Text>
           ) : (
-            trabajosAsignados.map(renderizarTrabajo)
+            trabajosAsignados.map(renderizarTrabajosAsignado)
           )
         )}
       </>
