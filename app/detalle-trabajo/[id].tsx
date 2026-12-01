@@ -4,6 +4,7 @@ import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   ScrollView,
   Text,
@@ -157,6 +158,14 @@ export default function DetalleTrabajoScreen() {
   }, [id]);
 
   
+const abrirWhatsApp = (numero: string) => {
+  const limpio = numero.replace(/\D/g, '');
+  const url = `whatsapp://send?phone=${limpio}`;
+  Linking.openURL(url).catch(() => {
+    Alert.alert('Error', 'No se pudo abrir WhatsApp. Asegúrate de tenerlo instalado.');
+  });
+};
+
 const manejarEnviarOferta = async () => {
   if (enviandoOferta) return;
 
@@ -511,6 +520,16 @@ return (
               >
                 <Text style={styles.textoBotonAceptarOferta}>
                   {aceptandoOferta ? 'Aceptando...' : 'Aceptar oferta'}
+                </Text>
+              </TouchableOpacity>
+            )}
+            {oferta.taller?.whatsapp && (
+              <TouchableOpacity
+                style={{ backgroundColor: '#25D366', borderRadius: 8, padding: 12, marginTop: 8, alignItems: 'center' }}
+                onPress={() => abrirWhatsApp(oferta.taller!.whatsapp!)}
+              >
+                <Text style={{ color: '#FFFFFF', fontWeight: 'bold' }}>
+                  💬 Contactar por WhatsApp
                 </Text>
               </TouchableOpacity>
             )}
