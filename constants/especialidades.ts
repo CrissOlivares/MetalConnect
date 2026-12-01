@@ -9,4 +9,5 @@ export const especialidades = [
   'Cerrajería',
   'Corte Plasma',
   'Mecanizado CNC',
+  'Otro',
 ];
