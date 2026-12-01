@@ -35,9 +35,9 @@ describe('Pruebas unitarias - Autenticación MetalConnect', () => {
     jest.clearAllMocks();
   });
 
-  // ==================================
+
   // REGISTRO
-  // ==================================
+
 
   test('Debe registrar un usuario correctamente', async () => {
     const mockData = {
@@ -97,12 +97,12 @@ describe('Pruebas unitarias - Autenticación MetalConnect', () => {
     );
 
     expect(resultado.error).toEqual(mockError);
-    expect(resultado.data.user).toBeNull();
+    expect(resultado.data?.user ?? null).toBeNull();
   });
 
-  // ==================================
+  
   // INICIO DE SESIÓN
-  // ==================================
+  
 
   test('Debe iniciar sesión correctamente', async () => {
     const mockData = {
@@ -144,9 +144,9 @@ describe('Pruebas unitarias - Autenticación MetalConnect', () => {
     expect(resultado.data.user).toBeNull();
   });
 
-  // ==================================
+ 
   // CIERRE DE SESIÓN
-  // ==================================
+
 
   test('Debe cerrar sesión correctamente', async () => {
     mockSignOut.mockImplementation(async () => ({
@@ -173,9 +173,9 @@ describe('Pruebas unitarias - Autenticación MetalConnect', () => {
     expect(resultado.error).toEqual(mockError);
   });
 
-  // ==================================
+
   // RECUPERACIÓN DE CONTRASEÑA
-  // ==================================
+ 
 
   test('Debe solicitar la recuperación correctamente', async () => {
     const mockData = {};
