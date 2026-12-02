@@ -1,4 +1,3 @@
-import { File } from 'expo-file-system';
 import { generarPresupuestoIA } from './presupuestosIA';
 import { supabase } from './supabase';
 
@@ -35,35 +34,31 @@ export const subirFotosTrabajo = async (
 
   try {
     for (const uri of fotos) {
-      const archivo = new File(uri);
+      const blob = await fetch(uri).then(r => r.blob());
 
-      if (archivo.size > 15 * 1024 * 1024){
+      if (blob.size > 15 * 1024 * 1024) {
         throw new Error('Cada fotografía debe pesar menos de 15 MB');
       }
 
-      const extension = uri.split('?')[0].split('.').pop()?.toLocaleLowerCase();
+      const extension = uri.split('?')[0].split('.').pop()?.toLocaleLowerCase() ?? 'jpg';
 
-      if (!['jpg', 'jpeg', 'png', 'webp'].includes(extension ?? '')) {
-        throw new Error('Solo se permiten imágenes JPG, PNG o WebP.'); 
-    }
+      if (!['jpg', 'jpeg', 'png', 'webp'].includes(extension)) {
+        throw new Error('Solo se permiten imágenes JPG, PNG o WebP.');
+      }
 
       const tipoMime =
-        extension == 'png'
+        extension === 'png'
           ? 'image/png'
           : extension === 'webp'
             ? 'image/webp'
             : 'image/jpeg';
-      
-      const arrayBuffer = await archivo.arrayBuffer();
 
-      const nombreArchivo =
-        `${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
-
+      const nombreArchivo = `${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
       const ruta = `${userId}/${nombreArchivo}`;
 
       const { error } = await supabase.storage
         .from('trabajos')
-        .upload(ruta, arrayBuffer, {
+        .upload(ruta, blob, {
           contentType: tipoMime,
           upsert: false,
         });

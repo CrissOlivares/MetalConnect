@@ -4,7 +4,6 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   ScrollView,
   Text,
@@ -13,6 +12,7 @@ import {
   View
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { mostrarAlerta } from '../../utils/alerta';
 import { perfilStyles as styles } from '../../styles/perfilStyles';
 
 import { supabase } from '../../services/supabase';
@@ -106,7 +106,7 @@ export default function PerfilScreen() {
         error.message ?? 'No se pudo cargar el perfil.';
 
       setMensajeError(mensaje);
-      Alert.alert('Error', mensaje);
+      mostrarAlerta('Error', mensaje);
     } finally {
       setCargando(false);
     }
@@ -124,10 +124,7 @@ export default function PerfilScreen() {
     if (!perfil || guardando) return;
 
     if (!nombre.trim()) {
-      Alert.alert(
-        'Atención',
-        'El nombre no puede estar vacío.'
-      );
+      mostrarAlerta('Atención', 'El nombre no puede estar vacío.');
       return;
     }
 
@@ -158,15 +155,9 @@ export default function PerfilScreen() {
       setEditando(false);
       await cargarPerfil();
 
-      Alert.alert(
-        'Perfil actualizado',
-        'Tus cambios se guardaron correctamente.'
-      );
+      mostrarAlerta('Perfil actualizado', 'Tus cambios se guardaron correctamente.');
     } catch (error: any) {
-      Alert.alert(
-        'Error',
-        error.message ?? 'No se pudieron guardar los cambios.'
-      );
+      mostrarAlerta('Error', error.message ?? 'No se pudieron guardar los cambios.');
     } finally {
       setGuardando(false);
     }
@@ -185,6 +176,37 @@ export default function PerfilScreen() {
     setEditando(false);
   };
 
+  // Eliminar cuenta
+  const eliminarCuenta = async () => {
+    mostrarAlerta(
+      'Eliminar cuenta',
+      '¿Estás seguro? Se eliminarán tu perfil y todos tus datos. Esta acción no se puede deshacer.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Eliminar',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const { data: authData } = await supabase.auth.getUser();
+              if (!authData.user) return;
+
+              const userId = authData.user.id;
+
+              await supabase.from('talleres').delete().eq('user_id', userId);
+              await supabase.from('profiles').delete().eq('user_id', userId);
+              await supabase.auth.signOut();
+
+              router.replace('/login');
+            } catch (error: any) {
+              mostrarAlerta('Error', error.message ?? 'No se pudo eliminar la cuenta.');
+            }
+          },
+        },
+      ]
+    );
+  };
+
   // Cerrar sesión
   const cerrarSesion = async () => {
   try {
@@ -198,10 +220,7 @@ export default function PerfilScreen() {
     router.replace('/login');
 
   } catch (error: any) {
-    Alert.alert(
-      'Error al cerrar sesión',
-      error.message ?? 'Inténtalo nuevamente.'
-    );
+    mostrarAlerta('Error al cerrar sesión', error.message ?? 'Inténtalo nuevamente.');
   }
 };
 
@@ -584,6 +603,29 @@ export default function PerfilScreen() {
 
         <Text style={styles.textoCerrarSesion}>
           Cerrar sesión
+        </Text>
+      </TouchableOpacity>
+
+      {/* ELIMINAR CUENTA */}
+      <TouchableOpacity
+        style={{
+          marginTop: 8,
+          marginBottom: 40,
+          marginHorizontal: 16,
+          padding: 16,
+          borderRadius: 8,
+          borderWidth: 1,
+          borderColor: '#FF4444',
+          alignItems: 'center',
+          flexDirection: 'row',
+          justifyContent: 'center',
+          gap: 8,
+        }}
+        onPress={eliminarCuenta}
+      >
+        <Ionicons name="person-remove-outline" size={20} color="#FF4444" />
+        <Text style={{ color: '#FF4444', fontWeight: '600', fontSize: 15 }}>
+          Eliminar cuenta
         </Text>
       </TouchableOpacity>
     </ScrollView>

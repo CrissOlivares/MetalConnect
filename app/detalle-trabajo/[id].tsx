@@ -2,7 +2,6 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Linking,
   Modal,
@@ -23,6 +22,7 @@ import { obtenerPresupuestoIA } from '../../services/presupuestosIA';
 import { supabase } from '../../services/supabase';
 import { eliminarTrabajo, obtenerDetalleTrabajo, Trabajo } from '../../services/trabajos';
 import { trabajosStyles as styles } from '../../styles/trabajosStyles';
+import { mostrarAlerta } from '../../utils/alerta';
 
 
 const formatearCampo = (campo: string) => {
@@ -61,9 +61,11 @@ export default function DetalleTrabajoScreen() {
   const [error, setError] = useState('');
   const [presupuestoIA, setPresupeustoIA] = useState<any>(null);
   const [esPropietario, setEsPropietario] = useState(false);
+  const [nombreCliente, setNombreCliente] = useState<string | null>(null);
   const [tallerId, setTallerId] = useState<number | null>(null);
   const [precioOferta, setPrecioOferta] = useState('');
   const [mensajeOferta, setMensajeOferta] = useState('');
+  const [precioConvenir, setPrecioConvenir] = useState(false);
   const [enviandoOferta, setEnviandoOferta] = useState(false);
   const [aceptandoOferta, setAceptandoOferta] = useState(false);
   const [ofertasRecibidas, setOfertasRecibidas] =
@@ -72,6 +74,8 @@ export default function DetalleTrabajoScreen() {
   const [cargandoOfertas, setCargandoOfertas] = useState(false);
   const [errorOfertas, setErrorOfertas] = useState('');
   const [eliminandoTrabajo, setEliminandoTrabajo] = useState(false);
+  const [cancelandoTrabajo, setCancelandoTrabajo] = useState(false);
+  const [esTaller, setEsTaller] = useState(false);
   const [cargandoPresupuesto, setCargandoPresupuesto] = useState(true);
 
   // Modal de confirmación para aceptar oferta
@@ -102,6 +106,18 @@ export default function DetalleTrabajoScreen() {
 
         setEsPropietario(propietario);
 
+        // traer nombre del cliente que publicó el trabajo
+        console.log('data completa:', JSON.stringify(data));
+        const userId = (data as any)?.user_id;
+        if (userId) {
+          const { data: perfil } = await supabase
+            .from('profiles')
+            .select('name')
+            .eq('user_id', userId)
+            .maybeSingle();
+          setNombreCliente(perfil?.name ?? null);
+        }
+
       if (authData.user && !propietario) {
         const { data: taller, error: errorTaller } = await supabase
           .from('talleres')
@@ -116,6 +132,24 @@ export default function DetalleTrabajoScreen() {
           );
         } else {
           setTallerId(taller?.id ?? null);
+          if (taller?.id) setEsTaller(true);
+
+          // si ya envió oferta, pre-cargar los campos
+          if (taller?.id) {
+            const { data: ofertaPrevia } = await supabase
+              .from('ofertas')
+              .select('precio, mensaje')
+              .eq('taller_id', taller.id)
+              .eq('trabajo_id', Number(id))
+              .maybeSingle();
+
+            if (ofertaPrevia) {
+              const esConvenir = Number(ofertaPrevia.precio) === 0;
+              setPrecioConvenir(esConvenir);
+              setPrecioOferta(esConvenir ? '' : String(ofertaPrevia.precio));
+              setMensajeOferta(ofertaPrevia.mensaje ?? '');
+            }
+          }
         }
       }
 
@@ -160,6 +194,24 @@ export default function DetalleTrabajoScreen() {
     };
 
     cargarTrabajo();
+
+    // Suscripción en tiempo real: si el trabajo cambia de estado, actualizar UI
+    const canal = supabase
+      .channel(`trabajo-${id}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'trabajos', filter: `id=eq.${id}` },
+        (payload) => {
+          const nuevo = payload.new as any;
+          if (nuevo.estado === 'Cancelado') {
+            setTrabajo((prev) => prev ? { ...prev, estado: 'Cancelado' } : prev);
+            mostrarAlerta('Trabajo cancelado', 'El taller ha cancelado este trabajo.');
+          }
+        }
+      )
+      .subscribe();
+
+    return () => { supabase.removeChannel(canal); };
   }, [id]);
 
 
@@ -167,7 +219,7 @@ const abrirWhatsApp = (numero: string) => {
   const limpio = numero.replace(/\D/g, '');
   const url = `whatsapp://send?phone=${limpio}`;
   Linking.openURL(url).catch(() => {
-    Alert.alert('Error', 'No se pudo abrir WhatsApp. Asegúrate de tenerlo instalado.');
+    mostrarAlerta('Error', 'No se pudo abrir WhatsApp. Asegúrate de tenerlo instalado.');
   });
 };
 
@@ -175,19 +227,19 @@ const manejarEnviarOferta = async () => {
   if (enviandoOferta) return;
 
   if (tallerId === null || !trabajo || esPropietario) {
-    Alert.alert('Error', 'No tienes permiso para enviar esta oferta.');
+    mostrarAlerta('Error', 'No tienes permiso para enviar esta oferta.');
       return;
     }
 
-  const precio = Number(precioOferta.trim());
+  const precio = precioConvenir ? 0 : Number(precioOferta.trim());
 
-  if (!Number.isSafeInteger(precio) || precio <= 0) {
-    Alert.alert('Precio inválido', 'Ingresa un precio válido en pesos chilenos.');
+  if (!precioConvenir && (!Number.isSafeInteger(precio) || precio <= 0)) {
+    mostrarAlerta('Precio inválido', 'Ingresa un precio válido en pesos chilenos.');
       return;
     }
 
   if (!mensajeOferta.trim()) {
-    Alert.alert('Mensaje requerido', 'Escribe un mensaje para el cliente.');
+    mostrarAlerta('Mensaje requerido', 'Escribe un mensaje para el cliente.');
       return;
     }
 
@@ -201,17 +253,18 @@ const manejarEnviarOferta = async () => {
     mensaje: mensajeOferta,
     });
 
-  Alert.alert('Oferta enviada', 'Tu cotización fue enviada correctamente.');
+  mostrarAlerta('Oferta enviada', 'Tu cotización fue enviada correctamente.');
 
     setPrecioOferta('');
     setMensajeOferta('');
+    setPrecioConvenir(false);
   } catch (error) {
     const mensaje =
       error instanceof Error
         ? error.message
         : 'No se pudo enviar la oferta.';
 
-    Alert.alert('Error al enviar oferta', mensaje);
+    mostrarAlerta('Error al enviar oferta', mensaje);
   } finally {
     setEnviandoOferta(false);
     }
@@ -239,7 +292,7 @@ const confirmarAceptacion = async () => {
     );
   } catch (error) {
     const mensaje = error instanceof Error ? error.message : 'No se pudo aceptar la oferta.';
-    Alert.alert('Error', mensaje);
+    mostrarAlerta('Error', mensaje);
   } finally {
     setAceptandoOferta(false);
     setOfertaIdPendiente(null);
@@ -261,40 +314,102 @@ const manejarEliminarTrabajo = () => {
       const { error } = await eliminarTrabajo(trabajo.id);
 
       if (error) {
-        Alert.alert('Error', error.message);
+        mostrarAlerta('Error', error.message);
         return;
       }
 
       router.back();
     } catch {
-      Alert.alert('Error', 'No se pudo eliminar el trabajo.');
+      mostrarAlerta('Error', 'No se pudo eliminar el trabajo.');
     } finally {
       setEliminandoTrabajo(false);
     }
   };
 
-  if (Platform.OS === 'web') {
-    const confirmado = window.confirm(
-      '¿Estás seguro de que deseas eliminar este trabajo? Esta acción no se puede deshacer.'
-    );
+  mostrarAlerta(
+    'Eliminar trabajo',
+    '¿Estás seguro de que deseas eliminar este trabajo? Esta acción no se puede deshacer.',
+    [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Eliminar',
+        style: 'destructive',
+        onPress: () => void confirmarEliminacion(),
+      },
+    ]
+  );
+};
 
-    if (confirmado) {
-      void confirmarEliminacion();
-    }
-  } else {
-    Alert.alert(
-      'Eliminar trabajo',
-      '¿Estás seguro de que deseas eliminar este trabajo? Esta acción no se puede deshacer.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Eliminar',
-          style: 'destructive',
-          onPress: () => void confirmarEliminacion(),
-        },
-      ]
-    );
+const manejarCancelarTrabajo = () => {
+  if (!trabajo || !esPropietario || trabajo.estado !== 'Asignado') {
+    return;
   }
+
+  mostrarAlerta(
+    'Cancelar trabajo',
+    '¿Estás seguro de que deseas cancelar este trabajo? El taller será notificado.',
+    [
+      { text: 'No', style: 'cancel' },
+      {
+        text: 'Sí, cancelar',
+        style: 'destructive',
+        onPress: async () => {
+          if (cancelandoTrabajo) return;
+          setCancelandoTrabajo(true);
+
+          try {
+            const { error } = await supabase
+              .from('trabajos')
+              .update({ estado: 'Cancelado' })
+              .eq('id', trabajo.id);
+
+            if (error) {
+              mostrarAlerta('Error', error.message);
+              return;
+            }
+
+            setTrabajo((anterior) =>
+              anterior ? { ...anterior, estado: 'Cancelado' } : anterior
+            );
+          } catch {
+            mostrarAlerta('Error', 'No se pudo cancelar el trabajo.');
+          } finally {
+            setCancelandoTrabajo(false);
+          }
+        },
+      },
+    ]
+  );
+};
+
+
+const cancelarComoTaller = () => {
+  if (!trabajo || trabajo.estado !== 'Asignado') return;
+
+  mostrarAlerta(
+    'Cancelar trabajo',
+    '¿Estás seguro de que deseas cancelar este trabajo? El cliente será notificado.',
+    [
+      { text: 'No', style: 'cancel' },
+      {
+        text: 'Sí, cancelar',
+        style: 'destructive',
+        onPress: async () => {
+          setCancelandoTrabajo(true);
+          const { error } = await supabase
+            .from('trabajos')
+            .update({ estado: 'Cancelado' })
+            .eq('id', trabajo.id);
+          if (error) {
+            mostrarAlerta('Error', error.message);
+          } else {
+            setTrabajo((prev) => prev ? { ...prev, estado: 'Cancelado' } : prev);
+          }
+          setCancelandoTrabajo(false);
+        },
+      },
+    ]
+  );
 };
 
 
@@ -421,6 +536,10 @@ return (
       🔧 {trabajo.categoria}
     </Text>
 
+    <Text style={{ color: '#A1A1AA', marginTop: 10 }}>
+      👤 {nombreCliente ?? 'Cliente'}
+    </Text>
+
     <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: 'bold', marginTop: 30 }}>
       Descripción
     </Text>
@@ -476,7 +595,7 @@ return (
   {esPropietario && presupuestoIA && (
     <View style={styles.tarjetaPresupuesto}>
       <Text style={styles.tituloPresupuesto}>
-        ✨ Presupuesto estimado por IA
+        ✨ Estimación de presupuesto
       </Text>
 
       <Text style={styles.montoTotal}>
@@ -522,7 +641,7 @@ return (
 
     <Text style={styles.textoAvisoIA}>
       Este presupuesto es una estimación orientativa generada
-      por inteligencia artificial. El precio final dependerá
+      automáticamente. El precio final dependerá
       de las cotizaciones de los talleres.
     </Text>
 
@@ -554,7 +673,7 @@ return (
             </Text>
 
             <Text style={styles.precioOfertaRecibida}>
-              ${Number(oferta.precio).toLocaleString('es-CL')} CLP
+              {Number(oferta.precio) === 0 ? 'Precio a convenir' : `$${Number(oferta.precio).toLocaleString('es-CL')} CLP`}
             </Text>
 
             <Text style={styles.mensajeOfertaRecibida}>
@@ -566,8 +685,15 @@ return (
               {new Date(oferta.created_at).toLocaleDateString('es-CL')}
             </Text>
             {(trabajo as any).oferta_aceptada_id === oferta.id ? (
-              <View style={{ backgroundColor: '#1a3a1a', borderRadius: 8, padding: 12, marginTop: 8, alignItems: 'center' }}>
+              <View style={{ backgroundColor: '#1a3a1a', borderRadius: 8, padding: 12, marginTop: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Text style={{ color: '#25D366', fontWeight: 'bold' }}>✓ Oferta aceptada</Text>
+                {esPropietario && trabajo.estado === 'Asignado' && (
+                  <TouchableOpacity onPress={manejarCancelarTrabajo} disabled={cancelandoTrabajo}>
+                    <Text style={{ color: '#FF4444', fontSize: 13 }}>
+                      {cancelandoTrabajo ? 'Cancelando...' : 'Cancelar trabajo'}
+                    </Text>
+                  </TouchableOpacity>
+                )}
               </View>
             ) : trabajo.estado === 'Abierto' && (
               <TouchableOpacity
@@ -611,14 +737,31 @@ return (
         Precio de tu oferta (CLP)
       </Text>
 
-      <TextInput
-        style={styles.inputOferta}
-        placeholder="Ej: 150000"
-        placeholderTextColor="#A1A1AA"
-        keyboardType="numeric"
-        value={precioOferta}
-        onChangeText={setPrecioOferta}
-      />
+      {!precioConvenir && (
+        <TextInput
+          style={styles.inputOferta}
+          placeholder="Ej: 150000"
+          placeholderTextColor="#A1A1AA"
+          keyboardType="numeric"
+          value={precioOferta}
+          onChangeText={setPrecioOferta}
+        />
+      )}
+
+      <TouchableOpacity
+        onPress={() => setPrecioConvenir(!precioConvenir)}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 16 }}
+      >
+        <View style={{
+          width: 20, height: 20, borderRadius: 4, borderWidth: 2,
+          borderColor: precioConvenir ? '#FF6B00' : '#52525b',
+          backgroundColor: precioConvenir ? '#FF6B00' : 'transparent',
+          alignItems: 'center', justifyContent: 'center',
+        }}>
+          {precioConvenir && <Text style={{ color: '#fff', fontSize: 13, fontWeight: 'bold' }}>✓</Text>}
+        </View>
+        <Text style={{ color: '#A1A1AA', fontSize: 14 }}>Precio a convenir</Text>
+      </TouchableOpacity>
 
       <Text style={styles.etiquetaOferta}>
         Mensaje para el cliente
@@ -646,6 +789,23 @@ return (
   )}
 
 
+{esTaller && trabajo.estado === 'Asignado' && (
+  <View style={{ backgroundColor: '#1a3a1a', borderRadius: 10, padding: 16, marginTop: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+    <Text style={{ color: '#25D366', fontWeight: 'bold', fontSize: 15 }}>✓ Tu oferta fue aceptada</Text>
+    <TouchableOpacity onPress={cancelarComoTaller} disabled={cancelandoTrabajo}>
+      <Text style={{ color: '#FF4444', fontSize: 13 }}>
+        {cancelandoTrabajo ? 'Cancelando...' : 'Cancelar trabajo'}
+      </Text>
+    </TouchableOpacity>
+  </View>
+)}
+
+{esTaller && trabajo.estado === 'Cancelado' && (
+  <View style={{ backgroundColor: '#3a1a1a', borderRadius: 10, padding: 16, marginTop: 16 }}>
+    <Text style={{ color: '#FF4444', fontWeight: 'bold', fontSize: 15 }}>✗ Trabajo cancelado</Text>
+  </View>
+)}
+
 {esPropietario && trabajo.estado === 'Abierto' && (
   <TouchableOpacity
     style={styles.botonEliminarTrabajo}
@@ -657,6 +817,7 @@ return (
     </Text>
   </TouchableOpacity>
 )}
+
 
 
   </ScrollView>
