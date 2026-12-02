@@ -293,6 +293,15 @@ export default function TrabajosScreen() {
             if (error) {
               mostrarAlerta('Error', error.message);
             } else {
+              // Si la oferta estaba aceptada, devolver el trabajo a Abierto
+              const cot = cotizaciones.find((c) => c.id === cotId);
+              if (cot?.trabajo_id) {
+                await supabase
+                  .from('trabajos')
+                  .update({ estado: 'Abierto', oferta_aceptada_id: null })
+                  .eq('id', cot.trabajo_id)
+                  .eq('oferta_aceptada_id', cotId);
+              }
               setCotizaciones((prev) => prev.filter((c) => c.id !== cotId));
             }
           },
