@@ -321,3 +321,26 @@ export const eliminarTrabajo = async (trabajoId: number) => {
 };
 
 
+
+export const obtenerFotosTrabajo = async (fotos: string[]) => {
+  if (!fotos || fotos.length === 0) {
+    return [];
+  }
+
+  const resultados = await Promise.all(
+    fotos.map(async (ruta) => {
+      const { data, error } = await supabase.storage
+        .from('trabajos')
+        .createSignedUrl(ruta, 3600);
+
+      if (error) {
+        console.error('Error al obtener foto:', error);
+        return null;
+      }
+
+      return data.signedUrl;
+    })
+  );
+
+  return resultados.filter((url): url is string => url !== null);
+};
