@@ -312,7 +312,7 @@ export default function TrabajosScreen() {
     >
       <Text style={trabajosStyles.tarjetaTitulo}>{trabajo.titulo}</Text>
       <Text style={trabajosStyles.tarjetaInfo}>📍 {trabajo.ubicacion}</Text>
-      <Text style={trabajosStyles.tarjetaInfo}>🔧 {trabajo.categoria}</Text>
+      <Text style={trabajosStyles.tarjetaInfo}>Categoría: {trabajo.categoria}</Text>
       <Text style={trabajosStyles.tarjetaDescripcion}>{trabajo.descripcion}</Text>
       {trabajo.estado === 'Asignado' && (
         <Text style={trabajosStyles.estadoAsignado}>✓ Trabajo asignado</Text>
@@ -371,7 +371,7 @@ export default function TrabajosScreen() {
         </View>
 
         <Text style={trabajosStyles.tarjetaInfo}>📍 {trabajo.ubicacion}</Text>
-        <Text style={trabajosStyles.tarjetaInfo}>🔧 {trabajo.categoria}</Text>
+        <Text style={trabajosStyles.tarjetaInfo}>Categoría: {trabajo.categoria}</Text>
         <Text style={[
           trabajosStyles.tarjetaDescripcion,
           hecho && { textDecorationLine: 'line-through', color: '#71717a' },
@@ -490,7 +490,7 @@ export default function TrabajosScreen() {
                       <Text style={trabajosStyles.tarjetaInfo}>📍 {trabajo.ubicacion}</Text>
                     )}
                     {trabajo?.categoria && (
-                      <Text style={trabajosStyles.tarjetaInfo}>🔧 {trabajo.categoria}</Text>
+                      <Text style={trabajosStyles.tarjetaInfo}>Categoría: {trabajo.categoria}</Text>
                     )}
                     <Text style={[trabajosStyles.tarjetaInfo, { color: '#FF6B00', fontWeight: 'bold' }]}>
                       💰 {precioTexto}
@@ -501,7 +501,7 @@ export default function TrabajosScreen() {
                       </Text>
                     ) : null}
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
-                      <Text style={{ color: '#71717a', fontSize: 12 }}>📅 {fecha}</Text>
+                      <Text style={{ color: '#71717a', fontSize: 12 }}>Fecha: {fecha}</Text>
                       <Text style={{
                         color: trabajo?.estado === 'Asignado' ? '#25D366' : trabajo?.estado === 'Cancelado' ? '#FF4444' : '#A1A1AA',
                         fontSize: 12,
@@ -522,7 +522,7 @@ export default function TrabajosScreen() {
                           onPress={(e) => { e.stopPropagation?.(); retirarCotizacion(cot.id); }}
                           style={{ paddingHorizontal: 14, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: '#FF4444' }}
                         >
-                          <Text style={{ color: '#FF4444', fontSize: 13 }}>🗑️ Retirar</Text>
+                          <Text style={{ color: '#FF4444', fontSize: 13 }}>Retirar</Text>
                         </TouchableOpacity>
                       </View>
                     )}
