@@ -286,15 +286,12 @@ export default function TrabajosScreen() {
           text: 'Sí, retirar',
           style: 'destructive',
           onPress: async () => {
-            const { error, count } = await supabase
+            const { error } = await supabase
               .from('ofertas')
-              .delete({ count: 'exact' })
+              .delete()
               .eq('id', cotId);
-            console.log('[retirar] id:', cotId, 'error:', error, 'count:', count);
             if (error) {
               mostrarAlerta('Error', error.message);
-            } else if (count === 0) {
-              mostrarAlerta('Sin permiso', 'No se pudo eliminar la cotización. Verifica las políticas RLS en Supabase.');
             } else {
               setCotizaciones((prev) => prev.filter((c) => c.id !== cotId));
             }
