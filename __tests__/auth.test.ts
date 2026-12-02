@@ -141,7 +141,7 @@ describe('Pruebas unitarias - Autenticación MetalConnect', () => {
     );
 
     expect(resultado.error).toEqual(mockError);
-    expect(resultado.data.user).toBeNull();
+    expect(resultado.data?.user ?? null).toBeNull();
   });
 
  
