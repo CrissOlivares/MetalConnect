@@ -21,13 +21,13 @@
 
 App de marketplace que conecta talleres metalúrgicos e independientes con clientes que necesitan servicios industriales. Diseñada inicialmente para Chile con proyección a expandirse a toda Latinoamérica.
 
-> En desarrollo activo — Mayo 2026
+> En desarrollo activo — Mayo - Diciembre 2026
 
 ---
 
 ## Disponibilidad
 
-Actualmente a fecha 14-04-2026 se esta desarrollando para personas de Chile.
+Actualmente se esta desarrollando para personas de Chile.
 Diseñado para expandirse a toda Latinoamérica.
 
 ---
@@ -51,10 +51,10 @@ Funcionalidades específicas:
 - Gemini Api estimaciones orientativas de presupuesto
 
 Estructura del repositorio
-- 'docs/': Documentación del proyecto (inicio, planificación, diseño, pruebas, despliegue y cierre)
-- 'agil/': Product Backlog, sprints y retrospectivas
-- 'test/': Pruebas del sistema ('unitarias/', 'rendimiento/' con Apache JMeter, 'seguridad/')
-- 'evidencias/': Capturas y respaldos ('pruebas/', 'despliegue/')
+- docs/: Documentación del proyecto (inicio, planificación, diseño, pruebas, despliegue y cierre)
+- agil/: Product Backlog, sprints y retrospectivas
+- tests/: Pruebas del sistema ('unitarias/', 'rendimiento/' con Apache JMeter, 'seguridad/')
+- evidencias/: Capturas y respaldos ('pruebas/', 'despliegue/')
 
 ---
 
