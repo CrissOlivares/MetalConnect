@@ -623,7 +623,6 @@ export default function PerfilScreen() {
         }}
         onPress={eliminarCuenta}
       >
-        <Ionicons name="person-remove-outline" size={20} color="#FF4444" />
         <Text style={{ color: '#FF4444', fontWeight: '600', fontSize: 15 }}>
           Eliminar cuenta
         </Text>
