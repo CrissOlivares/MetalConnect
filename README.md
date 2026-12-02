@@ -1,66 +1,65 @@
-<div align="center">
-
 # MetalConnect
 
-### Conecta con los mejores talleres metalúrgicos de tu zona
+> Conecta con los mejores talleres metalúrgicos de tu zona
 
-![React Native](https://img.shields.io/badge/React_Native-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
-![Expo](https://img.shields.io/badge/Expo-000020?style=for-the-badge&logo=expo&logoColor=white)
-![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)
-
-![Estado](https://img.shields.io/badge/Estado-En%20desarrollo-orange?style=flat-square)
-![Plataforma](https://img.shields.io/badge/Plataforma-Android-blue?style=flat-square)
-![País](https://img.shields.io/badge/País-Chile-red?style=flat-square)
-
-</div>
-
----
-
-## Qué es MetalConnect
+## ¿Qué es MetalConnect?
 
 App de marketplace que conecta talleres metalúrgicos e independientes con clientes que necesitan servicios industriales. Diseñada inicialmente para Chile con proyección a expandirse a toda Latinoamérica.
 
-> En desarrollo activo — Mayo - Diciembre 2026
-
----
+> **En desarrollo activo 2026**
 
 ## Disponibilidad
 
-Actualmente se esta desarrollando para personas de Chile.
-Diseñado para expandirse a toda Latinoamérica.
+Actualmente en desarrollo para personas de Chile. Diseñado para expandirse a toda Latinoamérica.
 
 ---
 
 ## Tecnologías
 
+**Frontend**
 - React Native
-- Expo
-- React Navigation
+- Expo (SDK 58)
 - TypeScript
-- Google Gemini IA
+- React Navigation
 
-Base de datos:
+**Backend**
 - Supabase (DB, Auth, Storage)
 
-Funcionalidades específicas:
-- Expo Image Picker (fotos)
-- Expo Location (Obtener ubicación del usuario)
-- React Native Maps (Mostrar mapa)
-- Expo Notifications (Notificaciones push)
-- Gemini Api estimaciones orientativas de presupuesto
-
-Estructura del repositorio
-- docs/: Documentación del proyecto (inicio, planificación, diseño, pruebas, despliegue y cierre)
-- agil/: Product Backlog, sprints y retrospectivas
-- tests/: Pruebas del sistema ('unitarias/', 'rendimiento/' con Apache JMeter, 'seguridad/')
-- evidencias/: Capturas y respaldos ('pruebas/', 'despliegue/')
+**Funcionalidades específicas**
+- Expo Image Picker — fotos de trabajos y talleres
+- Expo Location — obtener ubicación del usuario
+- React Native Maps — mostrar mapa
+- Expo Notifications — notificaciones push
+- Google Gemini API — estimaciones orientativas de presupuesto
 
 ---
 
-## Como instalar el proyecto
+## Estructura del repositorio
+
+```
+MetalConnect/
+├── app/                    # Pantallas y rutas (Expo Router)
+├── services/               # Lógica de negocio y conexión a Supabase
+├── styles/                 # Estilos globales
+├── utils/                  # Utilidades
+├── docs/                   # Documentación del proyecto
+│   └── (inicio, planificación, diseño, pruebas, despliegue y cierre)
+├── agil/                   # Product Backlog, sprints y retrospectivas
+├── tests/                  # Pruebas del sistema
+│   ├── unitarias/
+│   ├── rendimiento/        # Apache JMeter
+│   └── seguridad/
+└── evidencias/             # Capturas y respaldos
+    ├── pruebas/
+    └── despliegue/
+```
+
+---
+
+## Cómo instalar el proyecto
 
 ### Requisitos
+
 - Node.js instalado
 - Expo Go en el celular
 
@@ -84,7 +83,7 @@ npm install
 **4. Crear el archivo de variables de entorno**
 
 Crea un archivo `.env` en la raíz del proyecto:
-```
+```env
 EXPO_PUBLIC_SUPABASE_URL=https://auvdtuozebzruwmibuuu.supabase.co
 EXPO_PUBLIC_SUPABASE_ANON_KEY=tu_anon_key_de_supabase
 ```
@@ -95,3 +94,17 @@ npx expo start
 ```
 
 **6. Escanear el QR con Expo Go**
+
+Abre Expo Go en tu celular y escanea el código QR que aparece en la terminal.
+
+---
+
+## Build de producción
+
+```bash
+eas build --platform android --profile preview
+```
+
+---
+
+*Proyecto académico — DuocUC Viña del Mar, 2026*
