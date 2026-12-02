@@ -2,6 +2,8 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
+  Image,
   KeyboardAvoidingView,
   Linking,
   Modal,
@@ -20,7 +22,7 @@ import {
 } from '../../services/ofertas';
 import { obtenerPresupuestoIA } from '../../services/presupuestosIA';
 import { supabase } from '../../services/supabase';
-import { eliminarTrabajo, obtenerDetalleTrabajo, Trabajo } from '../../services/trabajos';
+import { eliminarTrabajo, obtenerDetalleTrabajo, obtenerFotosTrabajo, Trabajo } from '../../services/trabajos';
 import { trabajosStyles as styles } from '../../styles/trabajosStyles';
 import { mostrarAlerta } from '../../utils/alerta';
 
@@ -64,6 +66,7 @@ export default function DetalleTrabajoScreen() {
   const [nombreCliente, setNombreCliente] = useState<string | null>(null);
   const [tallerId, setTallerId] = useState<number | null>(null);
   const [precioOferta, setPrecioOferta] = useState('');
+  const [fotosTrabajo, setFotosTrabajo] = useState<string[]>([]);
   const [mensajeOferta, setMensajeOferta] = useState('');
   const [precioConvenir, setPrecioConvenir] = useState(false);
   const [enviandoOferta, setEnviandoOferta] = useState(false);
@@ -94,8 +97,14 @@ export default function DetalleTrabajoScreen() {
 
       if (error) {
         setError(error.message);
+      } else if (!data) {
+        setError('No se encontró el trabajo.');
       } else {
         setTrabajo(data);
+
+        const fotos = await obtenerFotosTrabajo(data.fotos ?? []);
+        setFotosTrabajo(fotos);
+      
 
         // se comprueba si el trabajo pertenece al usuario
         const { data: authData } = await supabase.auth.getUser();
@@ -506,10 +515,11 @@ return (
   <KeyboardAvoidingView
     style={{ flex: 1 }}
     behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 24}
   >
     <ScrollView
       style={{ flex: 1, backgroundColor: '#181818' }}
-      contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }}
+      contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 380 }}
       automaticallyAdjustKeyboardInsets={true}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
@@ -547,6 +557,31 @@ return (
     <Text style={{ color: '#D4D4D8', marginTop: 10 }}>
       {trabajo.descripcion}
     </Text>
+
+    {fotosTrabajo.length > 0 && (
+      <View style={styles.contenedorFotos}>
+        <Text style={styles.tituloFotos}>
+          Fotografías del trabajo
+        </Text>
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.listaFotos}
+        >
+          {fotosTrabajo.map((foto, index) => (
+            <Image
+              key={index}
+              source={{ uri: foto }}
+              style={styles.fotoTrabajo}
+              resizeMode="cover"
+            />
+        ))}
+        </ScrollView>
+      </View>
+    )}
+
+    
 
     <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: 'bold', marginTop: 30 }}>
       Especificaciones
