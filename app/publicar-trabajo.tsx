@@ -2,7 +2,17 @@ import { Picker } from '@react-native-picker/picker';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Image, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, Image, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+
+const mostrarAlerta = (titulo: string, mensaje: string, onAceptar?: () => void) => {
+  if (Platform.OS === 'web') {
+    window.alert(`${titulo}\n\n${mensaje}`);
+    onAceptar?.();
+  } else {
+    Alert.alert(titulo, mensaje, [{ text: 'Aceptar', onPress: onAceptar }]);
+  }
+};
+
 import { especialidades } from '../constants/especialidades';
 import { especificacionesTrabajo } from '../constants/especificacionesTrabajo';
 import { materiales } from '../constants/materiales';
@@ -31,17 +41,15 @@ export default function PublicarTrabajoScreen() {
 
   const seleccionarFotos = async () => {
     if (fotos.length >= 5) {
-      Alert.alert('Límite alcanzado', 'Puedes subir un máximo de 5 fotografías.');
+      mostrarAlerta('Límite alcanzado', 'Puedes subir un máximo de 5 fotografías.');
       return;
     }
-
     const resultado = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsMultipleSelection: true,
       selectionLimit: 5 - fotos.length,
       quality: 0.8,
     });
-
     if (!resultado.canceled) {
       const nuevasFotos = resultado.assets.map((foto) => foto.uri);
       setFotos((anteriores) => [...anteriores, ...nuevasFotos].slice(0, 5));
@@ -54,17 +62,10 @@ export default function PublicarTrabajoScreen() {
       return;
     }
 
-    // Si eligió "Otro" pero no escribió nada, avisar
-    if (categoria === 'Otro' && !otroCategoria.trim()) {
-      setError('Por favor especifica qué tipo de trabajo es.');
-      return;
-    }
-
     setCargando(true);
     setError('');
 
     const ubicacion = `${comuna}, ${region}`;
-    // Si es "Otro", guardar "Otro: texto libre"
     const categoriaFinal = categoria === 'Otro' && otroCategoria.trim()
       ? `Otro: ${otroCategoria.trim()}`
       : categoria;
@@ -78,7 +79,7 @@ export default function PublicarTrabajoScreen() {
     if (dbError) {
       setError(dbError.message);
     } else {
-      router.back();
+      mostrarAlerta('¡Trabajo publicado!', 'Tu trabajo fue publicado exitosamente. Los talleres podrán enviarte presupuestos.', () => router.back());
     }
   };
 

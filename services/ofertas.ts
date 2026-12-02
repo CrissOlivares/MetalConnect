@@ -22,7 +22,7 @@ export const enviarOferta = async ({
     throw new Error('El taller no es válido.');
   }
 
-  if (!Number.isSafeInteger(precio) || precio <= 0) {
+  if (!Number.isSafeInteger(precio) || precio < 0) {
     throw new Error('Ingresa un precio válido en pesos chilenos.');
   }
 

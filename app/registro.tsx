@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { mostrarAlerta } from '../utils/alerta';
 import { ThemeColors } from '../constants/theme';
 import { comunasPorRegion, regiones } from '../constants/ubicaciones';
 import { signUp } from '../services/auth';
@@ -93,7 +94,11 @@ export default function RegistroScreen() {
         if (authError) {
             setError(authError.message)
         } else {
-            router.replace('/login')
+            mostrarAlerta(
+                '¡Cuenta creada!',
+                'Tu cuenta fue creada exitosamente. Ahora puedes iniciar sesión.',
+                [{ text: 'Aceptar', onPress: () => router.replace('/login') }]
+            )
         }
         setCargando(false)
     }

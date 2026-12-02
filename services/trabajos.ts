@@ -1,4 +1,3 @@
-import { File } from 'expo-file-system';
 import { generarPresupuestoIA } from './presupuestosIA';
 import { supabase } from './supabase';
 
@@ -35,35 +34,31 @@ export const subirFotosTrabajo = async (
 
   try {
     for (const uri of fotos) {
-      const archivo = new File(uri);
+      const blob = await fetch(uri).then(r => r.blob());
 
-      if (archivo.size > 15 * 1024 * 1024){
+      if (blob.size > 15 * 1024 * 1024) {
         throw new Error('Cada fotografía debe pesar menos de 15 MB');
       }
 
-      const extension = uri.split('?')[0].split('.').pop()?.toLocaleLowerCase();
+      const extension = uri.split('?')[0].split('.').pop()?.toLocaleLowerCase() ?? 'jpg';
 
-      if (!['jpg', 'jpeg', 'png', 'webp'].includes(extension ?? '')) {
-        throw new Error('Solo se permiten imágenes JPG, PNG o WebP.'); 
-    }
+      if (!['jpg', 'jpeg', 'png', 'webp'].includes(extension)) {
+        throw new Error('Solo se permiten imágenes JPG, PNG o WebP.');
+      }
 
       const tipoMime =
-        extension == 'png'
+        extension === 'png'
           ? 'image/png'
           : extension === 'webp'
             ? 'image/webp'
             : 'image/jpeg';
-      
-      const arrayBuffer = await archivo.arrayBuffer();
 
-      const nombreArchivo =
-        `${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
-
+      const nombreArchivo = `${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
       const ruta = `${userId}/${nombreArchivo}`;
 
       const { error } = await supabase.storage
         .from('trabajos')
-        .upload(ruta, arrayBuffer, {
+        .upload(ruta, blob, {
           contentType: tipoMime,
           upsert: false,
         });
@@ -216,7 +211,18 @@ export const obtenerTrabajosDisponibles = async () => {
 };
 
 
-export const obtenerTrabajosAsignados = async (userId: string) => {
+export type TrabajoAsignado = {
+  id: number;
+  titulo: string;
+  categoria: string | null;
+  ubicacion: string | null;
+  descripcion: string | null;
+  estado: string;
+  oferta_id: number;
+  completado: boolean;
+};
+
+export const obtenerTrabajosAsignados = async (userId: string): Promise<{ data: TrabajoAsignado[]; error: any }> => {
   // Obtener el taller del usuario
   const { data: taller, error: errorTaller } = await supabase
     .from('talleres')
@@ -224,39 +230,46 @@ export const obtenerTrabajosAsignados = async (userId: string) => {
     .eq('user_id', userId)
     .maybeSingle();
 
-  if (errorTaller) {
-    return { data: [], error: errorTaller };
-  }
+  if (errorTaller) return { data: [], error: errorTaller };
+  if (!taller) return { data: [], error: null };
 
-  if (!taller) {
-    return { data: [], error: null };
-  }
-
-  // Obtener ofertas del taller
+  // Obtener ofertas del taller con su campo completado
   const { data: ofertas, error: errorOfertas } = await supabase
     .from('ofertas')
-    .select('id')
+    .select('id, completado, trabajo_id')
     .eq('taller_id', taller.id);
 
-  if (errorOfertas) {
-    return { data: [], error: errorOfertas };
-  }
+  if (errorOfertas) return { data: [], error: errorOfertas };
 
-  const idsOfertas = (ofertas ?? []).map((oferta) => oferta.id);
+  const idsOfertas = (ofertas ?? []).map((o) => o.id);
+  if (idsOfertas.length === 0) return { data: [], error: null };
 
-  if (idsOfertas.length === 0) {
-    return { data: [], error: null };
-  }
-
-  // Obtener trabajos donde se aceptó una oferta del taller
-  const { data, error } = await supabase
+  // Obtener trabajos asignados a este taller
+  const { data: trabajos, error } = await supabase
     .from('trabajos')
-    .select('*')
+    .select('id, titulo, categoria, ubicacion, descripcion, estado, oferta_aceptada_id')
     .eq('estado', 'Asignado')
     .in('oferta_aceptada_id', idsOfertas)
     .order('created_at', { ascending: false });
 
-  return { data: data ?? [], error };
+  if (error) return { data: [], error };
+
+  // Combinar trabajos con el campo completado de su oferta
+  const resultado: TrabajoAsignado[] = (trabajos ?? []).map((t: any) => {
+    const oferta = (ofertas ?? []).find((o) => o.id === t.oferta_aceptada_id);
+    return {
+      id: t.id,
+      titulo: t.titulo,
+      categoria: t.categoria,
+      ubicacion: t.ubicacion,
+      descripcion: t.descripcion,
+      estado: t.estado,
+      oferta_id: oferta?.id ?? 0,
+      completado: oferta?.completado ?? false,
+    };
+  });
+
+  return { data: resultado, error: null };
 };
 
 
@@ -308,3 +321,26 @@ export const eliminarTrabajo = async (trabajoId: number) => {
 };
 
 
+
+export const obtenerFotosTrabajo = async (fotos: string[]) => {
+  if (!fotos || fotos.length === 0) {
+    return [];
+  }
+
+  const resultados = await Promise.all(
+    fotos.map(async (ruta) => {
+      const { data, error } = await supabase.storage
+        .from('trabajos')
+        .createSignedUrl(ruta, 3600);
+
+      if (error) {
+        console.error('Error al obtener foto:', error);
+        return null;
+      }
+
+      return data.signedUrl;
+    })
+  );
+
+  return resultados.filter((url): url is string => url !== null);
+};

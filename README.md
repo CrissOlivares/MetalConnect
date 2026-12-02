@@ -21,14 +21,14 @@
 
 App de marketplace que conecta talleres metalúrgicos e independientes con clientes que necesitan servicios industriales. Diseñada inicialmente para Chile con proyección a expandirse a toda Latinoamérica.
 
-> En desarrollo activo — Mayo 2026
+> En desarrollo activo — Mayo - Diciembre 2026
 
 ---
 
 ## Disponibilidad
 
-Actualmente a fecha 14-04-2026 se esta desarrollando para personas de Chile.
-Diseñado para expedirse a toda Latinoamérica.
+Actualmente se esta desarrollando para personas de Chile.
+Diseñado para expandirse a toda Latinoamérica.
 
 ---
 
@@ -38,6 +38,7 @@ Diseñado para expedirse a toda Latinoamérica.
 - Expo
 - React Navigation
 - TypeScript
+- Google Gemini IA
 
 Base de datos:
 - Supabase (DB, Auth, Storage)
@@ -47,6 +48,13 @@ Funcionalidades específicas:
 - Expo Location (Obtener ubicación del usuario)
 - React Native Maps (Mostrar mapa)
 - Expo Notifications (Notificaciones push)
+- Gemini Api estimaciones orientativas de presupuesto
+
+Estructura del repositorio
+- docs/: Documentación del proyecto (inicio, planificación, diseño, pruebas, despliegue y cierre)
+- agil/: Product Backlog, sprints y retrospectivas
+- tests/: Pruebas del sistema ('unitarias/', 'rendimiento/' con Apache JMeter, 'seguridad/')
+- evidencias/: Capturas y respaldos ('pruebas/', 'despliegue/')
 
 ---
 
@@ -78,7 +86,7 @@ npm install
 Crea un archivo `.env` en la raíz del proyecto:
 ```
 EXPO_PUBLIC_SUPABASE_URL=https://auvdtuozebzruwmibuuu.supabase.co
-EXPO_PUBLIC_SUPABASE_ANON_KEY=key enviada al WSP privado
+EXPO_PUBLIC_SUPABASE_ANON_KEY=tu_anon_key_de_supabase
 ```
 
 **5. Correr la app**

@@ -20,6 +20,14 @@ const especialidades = [
   'Mecanizado CNC',
 ];
 
+const HORARIOS_COMUNES = [
+  'Lun-Vie 8:00-18:00',
+  'Lun-Sáb 8:00-13:00',
+  'Lun-Vie 9:00-19:00',
+  'Lun-Sáb 8:00-18:00',
+  'Lun-Dom 8:00-20:00',
+];
+
 export default function TallerScreen() {
 
   const router = useRouter();
@@ -36,6 +44,9 @@ export default function TallerScreen() {
   const [whatsapp, setWhatsapp] = useState('');
   const [horario, setHorario] = useState('');
   const [seleccionadas, setSeleccionadas] = useState<string[]>([]);
+  const [otrasEspecialidades, setOtrasEspecialidades] = useState<string[]>([]);
+  const [nuevaEspecialidad, setNuevaEspecialidad] = useState('');
+  const [mostrarInputOtros, setMostrarInputOtros] = useState(false);
   const [fotos, setFotos] = useState<string[]>([]);
 
   useEffect(() => {
@@ -81,7 +92,10 @@ export default function TallerScreen() {
           setTelefono(taller.telefono ?? '');
           setWhatsapp(taller.whatsapp ?? '');
           setHorario(taller.horario ?? '');
-          setSeleccionadas(taller.especialidades ?? []);
+          const todasEsp = taller.especialidades ?? [];
+          const predefinidas = ['Soldadura MIG/TIG','Carpintería Metálica','Torno/Fresado','Corte Láser','Plegado','Caldería','Estructuras','Cerrajería','Corte Plasma','Mecanizado CNC'];
+          setSeleccionadas(todasEsp.filter((e: string) => predefinidas.includes(e)));
+          setOtrasEspecialidades(todasEsp.filter((e: string) => !predefinidas.includes(e)));
         } else {
           setTallerId(null);
         }
@@ -127,6 +141,52 @@ export default function TallerScreen() {
     }
   };
 
+  const eliminarTaller = async () => {
+    console.log('eliminarTaller - tallerId:', tallerId, 'usuarioId:', usuarioId);
+    if (!tallerId || !usuarioId) return;
+
+    Alert.alert(
+      'Eliminar taller',
+      '¿Estás seguro? Se eliminará toda la información de tu taller. Esta acción no se puede deshacer.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Eliminar',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const { error } = await supabase
+                .from('talleres')
+                .delete()
+                .eq('id', tallerId)
+                .eq('user_id', usuarioId);
+
+              if (error) throw error;
+
+              Alert.alert('Taller eliminado', 'Tu taller fue eliminado correctamente.', [
+                { text: 'Aceptar', onPress: () => router.replace('/(tabs)/perfil') },
+              ]);
+            } catch (error: any) {
+              Alert.alert('Error', error.message ?? 'No se pudo eliminar el taller.');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const agregarOtraEspecialidad = () => {
+    const val = nuevaEspecialidad.trim();
+    if (!val) return;
+    if (otrasEspecialidades.includes(val)) { setNuevaEspecialidad(''); return; }
+    setOtrasEspecialidades([...otrasEspecialidades, val]);
+    setNuevaEspecialidad('');
+  };
+
+  const quitarOtraEspecialidad = (esp: string) => {
+    setOtrasEspecialidades(otrasEspecialidades.filter((e) => e !== esp));
+  };
+
   const registrarTaller = async () => {
     if (guardando || !accesoPermitido || !usuarioId) return;
 
@@ -136,7 +196,7 @@ export default function TallerScreen() {
     }
   
 
-    if (seleccionadas.length === 0){
+    if (seleccionadas.length === 0 && otrasEspecialidades.length === 0){
       Alert.alert('Especialidades', 'Selecciona al menos una especialidad');
       return;
     }
@@ -151,7 +211,7 @@ export default function TallerScreen() {
         telefono: telefono.trim() || null,
         whatsapp: whatsapp.trim() || null,
         horario: horario.trim() || null,
-        especialidades: seleccionadas,   
+        especialidades: [...seleccionadas, ...otrasEspecialidades],   
       };
 
       let error;
@@ -316,9 +376,22 @@ export default function TallerScreen() {
 
       <View style={tallerStyles.campoContainer}>
         <Text style={tallerStyles.etiqueta}>Horario de Atención</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+          {HORARIOS_COMUNES.map((h) => (
+            <TouchableOpacity
+              key={h}
+              style={[tallerStyles.especialidadBtn, horario === h && tallerStyles.especialidadBtnActiva]}
+              onPress={() => setHorario(horario === h ? '' : h)}
+            >
+              <Text style={[tallerStyles.especialidadTexto, horario === h && tallerStyles.especialidadTextoActiva]}>
+                {h}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
         <TextInput
           style={tallerStyles.campo}
-          placeholder="Lun-Vie: 8:00-18:00"
+          placeholder="O escribe tu horario manualmente"
           placeholderTextColor={ThemeColors.textoGris}
           value={horario}
           onChangeText={setHorario}
@@ -341,7 +414,43 @@ export default function TallerScreen() {
             </TouchableOpacity>
           );
         })}
+        {otrasEspecialidades.map((esp) => (
+          <TouchableOpacity
+            key={esp}
+            style={[tallerStyles.especialidadBtn, tallerStyles.especialidadBtnActiva, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}
+            onPress={() => quitarOtraEspecialidad(esp)}
+          >
+            <Text style={[tallerStyles.especialidadTexto, tallerStyles.especialidadTextoActiva]}>{esp}</Text>
+          </TouchableOpacity>
+        ))}
+        <TouchableOpacity
+          style={[tallerStyles.especialidadBtn, mostrarInputOtros && tallerStyles.especialidadBtnActiva]}
+          onPress={() => setMostrarInputOtros(!mostrarInputOtros)}
+        >
+          <Text style={[tallerStyles.especialidadTexto, mostrarInputOtros && tallerStyles.especialidadTextoActiva]}>
+            + Otros
+          </Text>
+        </TouchableOpacity>
       </View>
+      {mostrarInputOtros && (
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 8, marginBottom: 4 }}>
+          <TextInput
+            style={[tallerStyles.campo, { flex: 1, marginBottom: 0 }]}
+            placeholder="Ej: Herrería artesanal"
+            placeholderTextColor={ThemeColors.textoGris}
+            value={nuevaEspecialidad}
+            onChangeText={setNuevaEspecialidad}
+            onSubmitEditing={agregarOtraEspecialidad}
+            returnKeyType="done"
+          />
+          <TouchableOpacity
+            style={{ backgroundColor: ThemeColors.naranja, borderRadius: 8, paddingHorizontal: 14, justifyContent: 'center' }}
+            onPress={agregarOtraEspecialidad}
+          >
+            <Text style={{ color: '#fff', fontWeight: 'bold' }}>Agregar</Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       <Text style={tallerStyles.portafolioTitulo}>Portafolio de Trabajos (opcional)</Text>
       <TouchableOpacity style={tallerStyles.portafolioArea} onPress={seleccionarFotos}>
@@ -366,7 +475,7 @@ export default function TallerScreen() {
         </View>
       )}
 
-      <TouchableOpacity style={tallerStyles.btnRegistrar} onPress={registrarTaller} disabled= {guardando}>
+      <TouchableOpacity style={tallerStyles.btnRegistrar} onPress={registrarTaller} disabled={guardando}>
         <Text style={tallerStyles.btnRegistrarTexto}>
           {guardando
             ? 'Guardando...'
@@ -375,6 +484,28 @@ export default function TallerScreen() {
               : 'Registrar Taller'}
         </Text>
       </TouchableOpacity>
+
+      {tallerId !== null && (
+        <TouchableOpacity
+          style={{
+            marginTop: 12,
+            marginBottom: 32,
+            padding: 16,
+            borderRadius: 8,
+            borderWidth: 1,
+            borderColor: '#FF4444',
+            alignItems: 'center',
+            flexDirection: 'row',
+            justifyContent: 'center',
+            gap: 8,
+          }}
+          onPress={eliminarTaller}
+        >
+          <Text style={{ color: '#FF4444', fontWeight: '600', fontSize: 15 }}>
+            Eliminar taller
+          </Text>
+        </TouchableOpacity>
+      )}
 
     </ScrollView>
   );

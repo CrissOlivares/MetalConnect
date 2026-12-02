@@ -12,6 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 type Message = {
   id: string
@@ -20,6 +21,7 @@ type Message = {
 }
 
 export default function ChatBot() {
+  const insets = useSafeAreaInsets()
   const [visible, setVisible] = useState(false)
   const [messages, setMessages] = useState<Message[]>([
     { id: '0', role: 'bot', text: '¡Hola! Soy el asistente de MetalConnect. ¿En qué puedo ayudarte?' },
@@ -54,7 +56,7 @@ export default function ChatBot() {
 
   return (
     <>
-      <TouchableOpacity style={styles.fab} onPress={() => setVisible(true)}>
+      <TouchableOpacity style={[styles.fab, { bottom: insets.bottom + 100 }]} onPress={() => setVisible(true)}>
         <Text style={styles.fabIcon}>🤖</Text>
       </TouchableOpacity>
 
@@ -85,9 +87,9 @@ export default function ChatBot() {
               )}
             />
 
-            {loading && <ActivityIndicator style={{ marginVertical: 8 }} color="#1a73e8" />}
+            {loading && <ActivityIndicator style={{ marginVertical: 8 }} color="#FF6B00" />}
 
-            <View style={styles.inputRow}>
+            <View style={[styles.inputRow, { paddingBottom: insets.bottom + 10 }]}>
               <TextInput
                 style={styles.input}
                 placeholder="Escribe tu pregunta..."
@@ -111,12 +113,11 @@ export default function ChatBot() {
 const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
-    bottom: 90,
     right: 20,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#1a73e8',
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: '#FF6B00',
     justifyContent: 'center',
     alignItems: 'center',
     elevation: 6,
@@ -126,7 +127,7 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     zIndex: 999,
   },
-  fabIcon: { fontSize: 24 },
+  fabIcon: { fontSize: 28 },
   overlay: {
     flex: 1,
     justifyContent: 'flex-end',
@@ -143,7 +144,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#1a73e8',
+    backgroundColor: '#FF6B00',
     padding: 16,
   },
   headerTitle: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
@@ -155,7 +156,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     marginVertical: 4,
   },
-  bubbleUser: { backgroundColor: '#1a73e8', alignSelf: 'flex-end', borderBottomRightRadius: 4 },
+  bubbleUser: { backgroundColor: '#FF6B00', alignSelf: 'flex-end', borderBottomRightRadius: 4 },
   bubbleBot: { backgroundColor: '#f1f3f4', alignSelf: 'flex-start', borderBottomLeftRadius: 4 },
   bubbleText: { fontSize: 14, lineHeight: 20 },
   textUser: { color: '#fff' },
@@ -176,7 +177,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   sendBtn: {
-    backgroundColor: '#1a73e8',
+    backgroundColor: '#FF6B00',
     borderRadius: 24,
     paddingHorizontal: 16,
     justifyContent: 'center',
