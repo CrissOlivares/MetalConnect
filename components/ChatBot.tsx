@@ -12,6 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 type Message = {
   id: string
@@ -20,6 +21,7 @@ type Message = {
 }
 
 export default function ChatBot() {
+  const insets = useSafeAreaInsets()
   const [visible, setVisible] = useState(false)
   const [messages, setMessages] = useState<Message[]>([
     { id: '0', role: 'bot', text: '¡Hola! Soy el asistente de MetalConnect. ¿En qué puedo ayudarte?' },
@@ -87,7 +89,7 @@ export default function ChatBot() {
 
             {loading && <ActivityIndicator style={{ marginVertical: 8 }} color="#1a73e8" />}
 
-            <View style={styles.inputRow}>
+            <View style={[styles.inputRow, { paddingBottom: insets.bottom + 10 }]}>
               <TextInput
                 style={styles.input}
                 placeholder="Escribe tu pregunta..."
