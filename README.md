@@ -21,7 +21,7 @@
 
 App de marketplace que conecta talleres metalúrgicos e independientes con clientes que necesitan servicios industriales. Diseñada inicialmente para Chile con proyección a expandirse a toda Latinoamérica.
 
-> **En desarrollo activo — Mayo - Diciembre 2026**
+> **En desarrollo activo 2026**
 
 ## Disponibilidad
 
