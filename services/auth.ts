@@ -1,18 +1,18 @@
 import { supabase } from './supabase';
 
-// Tipos de usuario permitidos en la aplicación
+// para los tipos de usuarios
 export type TipoUsuario = 'cliente' | 'taller' | 'independiente';
 
-// Revisa que el correo no esté vacío y tenga un formato básico válido (ej: algo@gmail.cl)
+// revisa que tenga el formato correcto del correo (nombre@gmail.cl)
 export const validarCorreo = (correo: string): { valido: boolean; mensaje?: string } => {
   const limpio = correo.trim().toLowerCase();
 
-  //avisamos que falta el correo
+  //avisa que falta el correo
   if (!limpio) {
     return { valido: false, mensaje: 'Ingresa un correo electrónico.' };
   }
 
-  // Revisamos que tenga texto antes del @
+  // Revisa que tenga texto antes del @
   const regexCorreo = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
   if (!regexCorreo.test(limpio)) {
     return { valido: false, mensaje: 'Ingresa un correo electrónico válido.' };
