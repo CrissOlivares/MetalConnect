@@ -399,10 +399,11 @@ return (
   <KeyboardAvoidingView
     style={{ flex: 1 }}
     behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 24}
   >
     <ScrollView
       style={{ flex: 1, backgroundColor: '#181818' }}
-      contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }}
+      contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 380 }}
       automaticallyAdjustKeyboardInsets={true}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
