@@ -76,7 +76,7 @@ npm install
 
 Crea un archivo `.env` en la raíz del proyecto:
 ```env
-EXPO_PUBLIC_SUPABASE_URL=https://auvdtuozebzruwmibuuu.supabase.co
+EXPO_PUBLIC_SUPABASE_URL=tu_url_de_supabase
 EXPO_PUBLIC_SUPABASE_ANON_KEY=tu_anon_key_de_supabase
 ```
 
